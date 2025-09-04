@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz: Animais em Risco de Extinção</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Playful Jungle -->
+    <!-- Application Structure Plan: A linear, multi-screen quiz flow is ideal for children. It moves from a start screen, through questions one by one, to a final score screen. This simple progression is intuitive and keeps the user focused. Visuals (images) are now central to each question to increase engagement for a younger audience. A new exploratory section is added at the end to reward completion and encourage further learning. -->
+    <!-- Visualization & Content Choices: The core of the app is a multiple-choice quiz. Goal: Inform & Engage. Method: Large, clickable buttons and a representative image for each question. Interaction: Users click an answer and get immediate color-coded feedback. Justification: This direct, visual approach is effective for teaching children, associating concepts with images and reinforcing learning through simple, clear interactions. The end screen now includes a button grid for animal selection, leading to dynamically displayed stories and facts, promoting free exploration. Library: Vanilla JS manages the entire quiz logic. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #e0f2fe; /* Fundo azul claro */
+            
+            /* --- INSTRUÇÃO PARA FUNDO REPETITIVO --- */
+            /* Cole o link da sua imagem de 500px aqui para que ela se repita */
+            background-image: url('https://st2.depositphotos.com/1106005/10775/i/950/depositphotos_107752980-stock-illustration-blue-doggy-tile-pattern-repeat.jpg'); /* Padrão de animais */
+            
+            /* Esta linha garante que a imagem acima se repita */
+            background-repeat: repeat;
+        }
+        .quiz-card {
+            min-height: 500px;
+        }
+        .btn-answer {
+            transition: all 0.2s ease-in-out;
+        }
+        .btn-answer:hover {
+            transform: scale(1.05);
+        }
+        .correct {
+            background-color: #22c55e !important;
+            color: white !important;
+            border-color: #16a34a !important;
+            transform: scale(1.02);
+        }
+        .incorrect {
+            background-color: #ef4444 !important;
+            color: white !important;
+            border-color: #dc2626 !important;
+        }
+        .question-image {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 0.75rem;
+            margin-bottom: 1.5rem;
+            background-color: #f0f0f0;
+        }
+        .animal-select-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .animal-select-btn:hover {
+            transform: translateY(-4px) scale(1.05);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-4px); }
+            40%, 80% { transform: translateX(4px); }
+        }
+
+        .animate-fadeIn {
+            animation: fadeIn 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+        
+        .animate-shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            background-color: rgba(0,0,0,0.1);
+            border-radius: 9999px;
+            height: 16px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #fbbf24, #f59e0b);
+            border-radius: 9999px;
+            transition: width 0.4s ease-out;
+        }
+    </style>
+</head>
+<body class="text-gray-800 flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-2xl mx-auto">
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl p-8 text-center border border-white/50">
+            <h1 class="text-4xl md:text-5xl font-bold text-teal-600 mb-4">Quiz dos Animais! 🐾</h1>
+            <p class="text-lg text-gray-600 mb-8">Vamos aprender sobre os bichinhos que precisam da nossa ajuda. Você está pronto para começar a aventura?</p>
+            <button onclick="startGame()" class="w-full md:w-auto bg-orange-500 hover:bg-orange-600 text-white font-bold py-4 px-10 rounded-full text-xl transition-transform transform hover:scale-105 shadow-lg hover:shadow-xl">Começar!</button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden">
+            <div class="bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl p-6 md:p-8 quiz-card flex flex-col justify-between border border-white/50">
+                <div>
+                    <div class="progress-bar-container">
+                        <div id="progress-bar" class="progress-bar" style="width: 0%;"></div>
+                    </div>
+                    <p id="progress-text" class="text-sm font-semibold text-teal-600 mb-2 text-center">Pergunta 1 de 10</p>
+                    <img id="question-image" src="" alt="Imagem representativa da pergunta" class="question-image shadow-md" onerror="this.onerror=null;this.src='https://placehold.co/600x300/f0f0f0/999999?text=Imagem+Indisponível';">
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-bold mb-6 text-center"></h2>
+                    <div id="answer-buttons" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Answer buttons will be generated by JS -->
+                    </div>
+                </div>
+                <div class="mt-6">
+                    <p id="feedback-text" class="text-base text-center font-semibold text-gray-700 h-12"></p>
+                    <button id="next-button" onclick="nextQuestion()" class="hidden w-full mt-2 bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 px-8 rounded-full text-lg transition-transform transform hover:scale-105 shadow-lg hover:shadow-xl">Próxima Pergunta</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- End Screen -->
+        <div id="end-screen" class="hidden">
+            <div class="bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl p-8 text-center border border-white/50">
+                <h1 class="text-4xl md:text-5xl font-bold text-teal-600 mb-2">Parabéns!</h1>
+                <p class="text-lg text-gray-600 mb-4">Você completou o quiz!</p>
+                <div class="bg-amber-100 rounded-xl p-6 my-6">
+                    <p class="text-lg text-gray-700">Sua pontuação final foi:</p>
+                    <p id="score-text" class="text-6xl font-bold text-orange-500 my-2">8 / 10</p>
+                </div>
+                <p class="text-base text-gray-600 mb-8">Você aprendeu muito sobre como proteger nossos amigos animais. Continue sendo um herói da natureza!</p>
+                <button onclick="restartQuiz()" class="w-full md:w-auto bg-teal-500 hover:bg-teal-600 text-white font-bold py-4 px-10 rounded-full text-xl transition-transform transform hover:scale-105 shadow-lg hover:shadow-xl">Jogar de Novo</button>
+                
+                <div id="adventure-section" class="mt-10 pt-8 border-t border-amber-200">
+                    <h2 class="text-3xl font-bold text-teal-600 mb-4">✨ Crie uma Aventura! ✨</h2>
+                    <p class="text-gray-600 mb-6">Escolha um animal para ler uma história e descobrir curiosidades sobre ele!</p>
+                    <div id="animal-selection" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4 mb-8">
+                        <!-- Animal buttons will be generated here -->
+                    </div>
+                    <div id="animal-story-container" class="hidden text-left bg-teal-50/70 p-6 rounded-2xl">
+                        <img id="animal-image" src="" alt="Imagem do animal escolhido" class="question-image mb-4 shadow-md">
+                        <h3 id="animal-name" class="text-2xl font-bold text-teal-700 mb-2"></h3>
+                        <p id="animal-story" class="text-gray-700 mb-4"></p>
+                        <h4 class="text-xl font-bold text-teal-700 mb-2">Curiosidades:</h4>
+                        <ul id="animal-facts" class="list-disc list-inside text-gray-700 space-y-1">
+                            <!-- Facts will be generated here -->
+                        </ul>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const quizData = {
+            "questions": [
+                {
+                    "image": "https://www.greenpeace.org/static/planet4-brasil-stateless/2024/05/5b07ea98-floresta-amazonica-1024x682.jpg",
+                    "question": "Por que a casinha de muitos animais na floresta está desaparecendo?",
+                    "answerOptions": [
+                        { "text": "Porque eles não arrumam a cama", "isCorrect": false, "rationale": "Os bichinhos são ótimos em fazer suas próprias casinhas, o problema não é bagunça!" },
+                        { "text": "Porque as árvores estão sendo cortadas", "isCorrect": true, "rationale": "Isso mesmo! As árvores são a casa e o restaurante de muitos animais." },
+                        { "text": "Porque eles se mudam para a cidade", "isCorrect": false, "rationale": "Os animais selvagens preferem a natureza. A cidade pode ser perigosa para eles." },
+                        { "text": "Porque chove muito na floresta", "isCorrect": false, "rationale": "A chuva é importante para a floresta crescer forte, ela não destrói a casa dos animais." }
+                    ]
+                },
+                {
+                    "image": "https://upload.wikimedia.org/wikipedia/commons/0/0f/Grosser_Panda.JPG",
+                    "question": "Qual urso fofinho de pelo preto e branco precisa da nossa ajuda para não sumir?",
+                    "answerOptions": [
+                        { "text": "Urso-polar", "isCorrect": false, "rationale": "O urso-polar vive no gelo e também precisa de ajuda, mas o da pergunta adora bambu!" },
+                        { "text": "Urso-panda", "isCorrect": true, "rationale": "Exato! O panda come bambu, e as florestas de bambu estão diminuindo." },
+                        { "text": "Coala", "isCorrect": false, "rationale": "O coala também é fofinho e vive em árvores, mas ele mora na Austrália e não é um urso!" },
+                        { "text": "Urso de pelúcia", "isCorrect": false, "rationale": "Esse urso mora no nosso quarto e está sempre seguro com a gente!" }
+                    ]
+                },
+                {
+                    "image": "https://wildfor.life/sites/default/files/species/hero/rhinocero_hero.jpg",
+                    "question": "Qual animal grandão com um chifre no nariz está em perigo por causa desse chifre?",
+                    "answerOptions": [
+                        { "text": "Elefante", "isCorrect": false, "rationale": "O elefante tem dentes grandes (marfins), mas o chifre no nariz é de outro amigo." },
+                        { "text": "Rinoceronte", "isCorrect": true, "rationale": "Isso! Infelizmente, pessoas caçam o rinoceronte por causa do seu chifre." },
+                        { "text": "Hipopótamo", "isCorrect": false, "rationale": "O hipopótamo é grandão e adora água, mas ele não tem chifre." },
+                        { "text": "Javali", "isCorrect": false, "rationale": "O javali tem dentes pontudos para fora da boca (presas), mas não um chifre no nariz." }
+                    ]
+                },
+                {
+                    "image": "https://cdn.oantagonista.com/uploads/2024/02/Imagem-do-WhatsApp-de-2024-02-05-as-20.13.51_e1d50a4c.jpg",
+                    "question": "As tartarugas no mar comem lixo sem querer, porque confundem sacos plásticos com qual comida delas?",
+                    "answerOptions": [
+                        { "text": "Água-viva", "isCorrect": true, "rationale": "Perfeito! Um saco plástico na água parece uma água-viva, um lanchinho para as tartarugas." },
+                        { "text": "Peixinhos", "isCorrect": false, "rationale": "Peixinhos são rápidos e não se parecem com um saco plástico boiando." },
+                        { "text": "Estrelas-do-mar", "isCorrect": false, "rationale": "As estrelas-do-mar vivem no fundo do mar e têm uma forma bem diferente de um saco." },
+                        { "text": "Areia", "isCorrect": false, "rationale": "As tartarugas usam a areia da praia para botar seus ovinhos, não para comer." }
+                    ]
+                },
+                {
+                    "image": "https://www.coisasdaroca.com/wp-content/uploads/2024/12/arara-azul.jpg",
+                    "question": "Qual pássaro brasileiro todo azul corre perigo porque algumas pessoas o prendem em gaiolas?",
+                    "answerOptions": [
+                        { "text": "Papagaio", "isCorrect": false, "rationale": "O papagaio é muito esperto e geralmente é verdinho." },
+                        { "text": "Arara-azul", "isCorrect": true, "rationale": "Isso mesmo! O lugar dela é voando livre na natureza, e não presa." },
+                        { "text": "Tucano", "isCorrect": false, "rationale": "O tucano é super colorido e tem um bico enorme, mas não é todo azul." },
+                        { "text": "Sabiá", "isCorrect": false, "rationale": "O sabiá tem um canto lindo e uma cor de barro, não azul." }
+                    ]
+                },
+                {
+                    "image": "https://static.todamateria.com.br/upload/mi/co/micoleao-cke.jpg",
+                    "question": "Qual macaquinho brasileiro de pelo dourado precisa de muitas árvores para pular e viver feliz?",
+                    "answerOptions": [
+                        { "text": "Mico-leão-dourado", "isCorrect": true, "rationale": "Certíssimo! Ele vive na Mata Atlântica e precisa da floresta para encontrar comida e brincar." },
+                        { "text": "Gorila", "isCorrect": false, "rationale": "O gorila é bem grandão e forte, mas ele vive nas florestas da África." },
+                        { "text": "Chimpanzé", "isCorrect": false, "rationale": "O chimpanzé é muito inteligente e também vive lá na África." },
+                        { "text": "Bicho-preguiça", "isCorrect": false, "rationale": "A preguiça também precisa de árvores, mas o macaquinho da pergunta é todo dourado!" }
+                    ]
+                },
+                {
+                    "image": "https://revistapesquisa.fapesp.br/wp-content/uploads/2022/01/SITE_BaleiasJubarte-0-1140.jpg",
+                    "question": "Qual é o maior animal de todos, que vive no oceano e canta debaixo d'água?",
+                    "answerOptions": [
+                        { "text": "Tubarão-branco", "isCorrect": false, "rationale": "O tubarão-branco é um caçador incrível, mas existe um animal ainda maior no oceano." },
+                        { "text": "Baleia-azul", "isCorrect": true, "rationale": "É ela! A baleia-azul é o maior animal que já existiu e sua casa é o oceano." },
+                        { "text": "Lula-gigante", "isCorrect": false, "rationale": "A lula-gigante é enorme e misteriosa, mas a baleia-azul ganha no tamanho." },
+                        { "text": "Golfinho", "isCorrect": false, "rationale": "Golfinhos são super espertos e brincalhões, mas são bem menores que as baleias." }
+                    ]
+                },
+                 {
+                    "image": "https://images.unsplash.com/photo-1557050543-4d5f4e07ef46?w=600&h=300&fit=crop",
+                    "question": "Os elefantes estão em perigo por causa de qual parte branca e valiosa do seu corpo?",
+                    "answerOptions": [
+                        { "text": "Dos seus dentes de marfim", "isCorrect": true, "rationale": "Exato! Esses dentes grandes que crescem para fora da boca são o marfim." },
+                        { "text": "Da sua tromba comprida", "isCorrect": false, "rationale": "A tromba é como o nariz e a mão do elefante, super útil, mas não é a parte valiosa." },
+                        { "text": "Das suas orelhas grandes", "isCorrect": false, "rationale": "As orelhas ajudam o elefante a se refrescar, mas não é por causa delas que ele é caçado." },
+                        { "text": "Do seu rabo com pelinhos", "isCorrect": false, "rationale": "O rabo serve para espantar moscas, não é por isso que eles estão em perigo." }
+                    ]
+                },
+                {
+                    "image": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgU3yyPTUdnUJUc7aeWsg7cD6JpOMjqWj5S-oB-1lgxXkOVWrsnPh05rt3QW7Fflomj5k9PWGKFIWGyaWtxRDMv6dske4v4ZhOO6X4viDHTD0eAU5k_YMQWSt_YSaF6AUbrEMwkaQ8oO8vx/s1600/coala.jpg",
+                    "question": "Qual animalzinho dorminhoco da Austrália está em perigo porque as árvores onde ele mora estão sumindo?",
+                    "answerOptions": [
+                        { "text": "Canguru", "isCorrect": false, "rationale": "O canguru adora pular pela Austrália, mas o dorminhoco da pergunta é outro." },
+                        { "text": "Coala", "isCorrect": true, "rationale": "Isso mesmo! O coala dorme muito e só come folhas de eucalipto." },
+                        { "text": "Ornitorrinco", "isCorrect": false, "rationale": "O ornitorrinco é um animal muito diferente, com bico de pato, mas não é o da pergunta." },
+                        { "text": "Demônio-da-tasmânia", "isCorrect": false, "rationale": "Ele tem um nome assustador, mas não é famoso por ser dorminhoco." }
+
+                    ]
+                },
+                 {
+                    "image": "https://educandotudomuda.com.br/wp-content/uploads/2020/04/crianca-e-natureza-770x515.jpg",
+                    "question": "O que uma criança pode fazer para ajudar a salvar os animais?",
+                    "answerOptions": [
+                        { "text": "Jogar lixo no lixo", "isCorrect": true, "rationale": "Isso ajuda muito! Manter a natureza limpa protege a casa e a comida dos bichos." },
+                        { "text": "Dar chocolate para os macacos", "isCorrect": false, "rationale": "Nossa comida pode fazer mal para os animais. O ideal é eles comerem o que encontram na natureza." },
+                        { "text": "Fazer barulho na floresta", "isCorrect": false, "rationale": "O silêncio ajuda a não assustar os bichinhos que moram lá." },
+                        { "text": "Pegar um passarinho para cuidar", "isCorrect": false, "rationale": "Os passarinhos são mais felizes voando livres com sua família." }
+                    ]
+                }
+            ]
+        };
+
+        const animalData = {
+            leao: { name: "Leão", emoji: "🦁", image: "https://www.desenhar.org/wp-content/uploads/2023/06/como-desenhar-leao-passo9-1.jpg", story: "Léo, o leão, não era o rei da selva, mas sim o rei das boas piadas! Toda manhã, ele reunia os animais para contar uma anedota e o som da sua risada era tão alto quanto seu rugido.", facts: ["O rugido de um leão pode ser ouvido a 8 km de distância.", "Leões são os únicos felinos que vivem em grupos, chamados de bandos.", "Quem caça no bando são as fêmeas, as leoas!"] },
+            elefante: { name: "Elefante", emoji: "🐘", image: "https://images.unsplash.com/photo-1557050543-4d5f4e07ef46?w=600&h=300&fit=crop", story: "Duda, a elefanta, tinha uma memória incrível. Ela se lembrava de todas as poças de lama secretas da savana e desenhava mapas na areia com sua tromba para seus amigos.", facts: ["Elefantes usam suas orelhas grandes para se abanar e refrescar.", "A tromba de um elefante tem mais de 40.000 músculos!", "Eles adoram tomar banho e podem usar a tromba como um chuveirinho."] },
+            girafa: { name: "Girafa", emoji: "🦒", image: "https://super.abril.com.br/wp-content/uploads/2016/09/super_imggirafa.jpg?quality=70&strip=info&w=1280&h=720&crop=1", story: "Gigi, a girafa, usava seu pescoço comprido para ser a vigia oficial da floresta. Lá de cima, ela conseguia ver se alguma fruta gostosa já estava madura nas árvores mais altas.", facts: ["A língua da girafa é azul e tão comprida que ela consegue limpar as próprias orelhas!", "Assim como nossas impressões digitais, não existem duas girafas com o mesmo padrão de manchas.", "Girafas dormem em pé e só por alguns minutinhos de cada vez."] },
+            macaco: { name: "Macaco", emoji: "🐒", image: "https://conexaoplaneta.com.br/wp-content/uploads/2022/09/primatas-brasileiro-extincao-3-conexao-planeta.jpg", story: "Caco, o macaco, era um inventor! Ele criou um balanço de cipó super veloz e um escorregador em um tronco de árvore. A diversão era garantida para toda a macacada!", facts: ["Existem mais de 260 tipos de macacos no mundo.", "Muitos macacos usam a cauda como um quinto braço para se pendurar.", "Eles são muito inteligentes e sabem usar ferramentas, como pedras para quebrar nozes."] },
+            panda: { name: "Panda", emoji: "🐼", image: "https://s2-valor.glbimg.com/FMwwxgthEjUd3DAT1VP0p-Q4uNk=/0x0:3840x2560/888x0/smart/filters:strip_icc()/i.s3.glbimg.com/v1/AUTH_63b422c2caee4269b8b34177e8876b93/internal_photos/bs/2024/n/s/IX7W1aQBOQAomQYkLu2Q/097c525449e84ba5bbd4a833018fa24e-1-92c1652e0b5f4e019bfda709df853264.jpg", story: "Pingo, o panda, era um chef de cozinha. Sua especialidade? Bambu! Ele sabia escolher os talos mais crocantes e preparava salada de bambu, sopa de bambu e até picolé de bambu!", facts: ["Pandas passam cerca de 12 horas por dia comendo bambu.", "Eles nascem bem pequenininhos, quase do tamanho de um tablete de manteiga.", "Apesar de parecerem fofinhos, eles são ótimos escaladores de árvores."] },
+            tigre: { name: "Tigre", emoji: "🐯", image: "https://cdn0.peritoanimal.com.br/pt/posts/8/7/1/curiosidades_sobre_o_tigre_24178_600.webp", story: "Raja, a tigresa, adorava brincar de esconde-esconde. Suas listras a ajudavam a se camuflar perfeitamente no meio da grama alta. Ela sempre ganhava a brincadeira!", facts: ["O tigre é o maior de todos os grandes felinos.", "Suas listras são como impressões digitais, cada tigre tem um padrão único.", "Diferente de muitos gatos, os tigres adoram água e são ótimos nadadores."] },
+            pinguim: { name: "Pinguim", emoji: "🐧", image: "https://tribunadejundiai.com.br/wp-content/webp-express/webp-images/uploads/2022/10/Pinguim-imperador.jpg.webp", story: "Gelo, o pinguim, era o melhor dançarino do Polo Sul. Ele criava coreografias deslizando na barriga e batendo as nadadeiras, e todos os seus amigos pinguins tentavam imitar.", facts: ["Pinguins não voam no ar, mas 'voam' debaixo d'água, usando suas asas como nadadeiras.", "Eles vivem em lugares muito frios e se juntam em grupos para se manterem aquecidos.", "O papai pinguim ajuda a chocar o ovo, equilibrando-o em seus pés."] },
+            tubarao: { name: "Tubarão", emoji: "🦈", image: "https://static.wikia.nocookie.net/mundo-animal/images/c/ca/10out2013--o-tubarao-limao-negaprion-brevirostris-e-uma-especie-encontrada-no-litoral-brasileiro-e-e-classificada-como-perto-da-ameaca-de-extincao-a-segunda-categoria-de-animais-em-extincao-do-iucn-1381420903211_956.jpg/revision/latest?cb=20140316164647&path-prefix=pt", story: "Tuti, o tubarão, não era assustador, ele era o carteiro do oceano! Com sua velocidade, ele entregava conchas com mensagens para todos os peixes e polvos do coral.", facts: ["Tubarões podem ter milhares de dentes durante a vida.", "Eles têm um superpoder: sentem o cheiro de uma gotinha de sangue a quilômetros de distância.", "Alguns tubarões precisam nadar o tempo todo para poder respirar."] },
+            baleia: { name: "Baleia", emoji: "🐋", image: "https://revistapesquisa.fapesp.br/wp-content/uploads/2022/01/SITE_BaleiasJubarte-0-1140.jpg", story: "Bel, a baleia-azul, era uma cantora de ópera. Sua voz era tão potente que as ondas do mar dançavam conforme sua música. Os peixes paravam para ouvir seu show.", facts: ["A baleia-azul é o maior animal do planeta. Só o seu coração é do tamanho de um carro!", "Elas se comunicam através de sons baixos que podem viajar por todo o oceano.", "Apesar de enormes, comem seres minúsculos chamados krill."] },
+            golfinho: { name: "Golfinho", emoji: "🐬", image: "https://cobasiblog.blob.core.windows.net/production-ofc/2025/02/saiba-se-um-golfinho-e-mamifero-e-outras-curiosidades-da-especie.webp", story: "Fin, o golfinho, era o melhor surfista do mar. Ele adorava pegar carona nas ondas perto da praia e fazer acrobacias no ar, para a alegria das crianças na areia.", facts: ["Golfinhos são muito inteligentes e brincalhões.", "Eles dormem com um olho aberto para ficarem atentos a perigos.", "Cada golfinho tem um assobio único, que funciona como um nome."] },
+            arara: { name: "Arara", emoji: "🦜", image: "https://static.escolakids.uol.com.br/conteudo_legenda/a-arara-azul-uma-ave-familia-dos-psitacideos-5c8a3e0c53ef2.jpg", story: "Zul, a arara-azul, era uma pintora. Com seu bico forte, ela esmagava frutinhas coloridas para fazer tintas e pintava os troncos das árvores com desenhos super alegres.", facts: ["As araras são muito sociáveis e vivem em grandes bandos.", "Seu bico é tão forte que consegue quebrar cocos e nozes com facilidade.", "Elas podem viver por mais de 50 anos!"] },
+            coala: { name: "Coala", emoji: "🐨", image: "https://scontent.fsdu17-1.fna.fbcdn.net/v/t1.6435-9/51388184_1800572486714045_6938353352669396992_n.jpg?_nc_cat=104&ccb=1-7&_nc_sid=cf85f3&_nc_ohc=fDNQrq2088wQ7kNvwHfQ7LV&_nc_oc=Adk1qxWq5trrtBRb-g8VMCFyE7unFmNDtkKJfpjk9D0D7rFZR-YrqbDoJiPGSS1N9Pw&_nc_zt=23&_nc_ht=scontent.fsdu17-1.fna&_nc_gid=f49GywPThPgRyZZ5t8brDA&oh=00_AfYYPERgyyiWRUFlftINkX8H9rNOEbBUFuBrnAZDyvg-mg&oe=68E13A2E", story: "Soneca, o coala, vivia em uma árvore de eucalipto que ele chamava de 'cama nas nuvens'. Ele passava o dia tirando cochilos e sonhando que era um super-herói que salvava as florestas.", facts: ["Coalas dormem até 20 horas por dia!", "Eles se alimentam quase que exclusivamente de folhas de eucalipto.", "O nome 'coala' significa 'animal que não bebe', pois eles retiram quase toda a água que precisam das folhas que comem."] },
+            rinoceronte: { name: "Rinoceronte", emoji: "🦏", image: "https://wildfor.life/sites/default/files/species/hero/rhinocero_hero.jpg", story: "Rino, o rinoceronte, era o bombeiro da savana. Se via um foguinho, ele corria e o apagava com um grande espirro de lama. Ele era muito corajoso!", facts: ["O chifre do rinoceronte não é osso, é feito de queratina, o mesmo material das nossas unhas.", "Eles têm uma pele grossa que funciona como uma armadura.", "Apesar do tamanho, conseguem correr bem rápido!"] },
+            tartaruga: { name: "Tartaruga Marinha", emoji: "🐢", image: "https://pensamentoverde.com.br/wp-content/uploads/2014/08/Depositphotos_27155705_original_lilithlita-verde.jpg", story: "Marininha, a tartaruga, era uma exploradora dos sete mares. Ela já tinha viajado por todo o oceano, feito amizade com peixes de todas as cores e conhecia os corais mais bonitos.", facts: ["As tartarugas marinhas podem viver por muitos e muitos anos.", "Elas sempre voltam para a mesma praia onde nasceram para colocar seus ovos.", "Elas não conseguem esconder a cabeça dentro do casco como as tartarugas de terra."] },
+            lobo: { name: "Lobo", emoji: "🐺", image: "https://static.wikia.nocookie.net/batalhasanimais/images/d/da/Lobo_caminhando.jpg/revision/latest?cb=20170527183247&path-prefix=pt-br", story: "Uivo, o lobo cinzento, era o maestro da floresta. Toda noite de lua cheia, ele liderava a alcateia em uma linda canção, e o uivo deles ecoava pelas montanhas.", facts: ["Lobos vivem em grupos familiares chamados alcateias.", "Eles se comunicam uivando para encontrar outros membros da alcateia.", "São animais muito leais e cuidam uns dos outros."] },
+            onca: { name: "Onça-pintada", emoji: "🐆", image: "https://static.wikia.nocookie.net/fantasia/images/c/ca/On%C3%A7a_Pintada.jpg/revision/latest?cb=20210809102204&path-prefix=pt", story: "Pinta, a onça, era a detetive da Amazônia. Com suas patas fofas, ela andava sem fazer barulho e, com seu super olfato, encontrava qualquer fruta perdida na mata.", facts: ["A onça-pintada é o maior felino das Américas.", "Suas manchas são únicas, como nossas impressões digitais.", "Elas são excelentes nadadoras e caçadoras."] }
+        };
+
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const endScreen = document.getElementById('end-screen');
+
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
+        const questionText = document.getElementById('question-text');
+        const questionImage = document.getElementById('question-image');
+        const answerButtonsContainer = document.getElementById('answer-buttons');
+        const feedbackText = document.getElementById('feedback-text');
+        const nextButton = document.getElementById('next-button');
+        const scoreText = document.getElementById('score-text');
+        
+        const animalSelectionContainer = document.getElementById('animal-selection');
+        const animalStoryContainer = document.getElementById('animal-story-container');
+        const animalImage = document.getElementById('animal-image');
+        const animalName = document.getElementById('animal-name');
+        const animalStory = document.getElementById('animal-story');
+        const animalFacts = document.getElementById('animal-facts');
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        function showScreen(screenToShow) {
+            [startScreen, quizScreen, endScreen].forEach(screen => {
+                screen.classList.add('hidden');
+                screen.classList.remove('animate-fadeIn');
+            });
+
+            screenToShow.classList.remove('hidden');
+            // A small delay allows the display property to update before the animation starts
+            setTimeout(() => {
+                screenToShow.classList.add('animate-fadeIn');
+            }, 10);
+        }
+
+        function startGame() {
+            currentQuestionIndex = 0;
+            score = 0;
+            showScreen(quizScreen);
+            showQuestion();
+        }
+
+        function showQuestion() {
+            resetState();
+            const currentQuestion = quizData.questions[currentQuestionIndex];
+            const totalQuestions = quizData.questions.length;
+            
+            const progressPercentage = ((currentQuestionIndex) / totalQuestions) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+            // Animate to the new progress
+             setTimeout(() => {
+                const newProgressPercentage = ((currentQuestionIndex + 1) / totalQuestions) * 100;
+                progressBar.style.width = `${newProgressPercentage}%`;
+            }, 100);
+
+            progressText.innerText = `Pergunta ${currentQuestionIndex + 1} de ${totalQuestions}`;
+            questionImage.src = currentQuestion.image;
+            questionText.innerText = currentQuestion.question;
+
+            const shuffledAnswers = [...currentQuestion.answerOptions].sort(() => Math.random() - 0.5);
+
+            shuffledAnswers.forEach(answer => {
+                const button = document.createElement('button');
+                button.innerText = answer.text;
+                button.classList.add('btn-answer', 'w-full', 'bg-white/60', 'border-2', 'border-teal-200', 'hover:bg-amber-100', 'text-gray-700', 'font-semibold', 'py-4', 'px-4', 'rounded-lg', 'text-left', 'shadow');
+                button.addEventListener('click', () => selectAnswer(button, answer));
+                answerButtonsContainer.appendChild(button);
+            });
+        }
+        
+        function resetState() {
+            while (answerButtonsContainer.firstChild) {
+                answerButtonsContainer.removeChild(answerButtonsContainer.firstChild);
+            }
+            feedbackText.innerText = '';
+            nextButton.classList.add('hidden');
+        }
+
+        function selectAnswer(button, answer) {
+            Array.from(answerButtonsContainer.children).forEach(btn => {
+                btn.disabled = true;
+                btn.classList.add('opacity-50');
+                const correspondingAnswer = quizData.questions[currentQuestionIndex].answerOptions.find(opt => opt.text === btn.innerText);
+                if (correspondingAnswer && correspondingAnswer.isCorrect) {
+                     btn.classList.add('correct');
+                     btn.classList.remove('opacity-50');
+                }
+            });
+
+            if (answer.isCorrect) {
+                score++;
+                button.classList.remove('opacity-50');
+            } else {
+                button.classList.add('incorrect', 'animate-shake');
+                button.classList.remove('opacity-50');
+            }
+            
+            feedbackText.innerText = answer.rationale;
+
+            if (quizData.questions.length > currentQuestionIndex + 1) {
+                nextButton.classList.remove('hidden');
+            } else {
+                nextButton.innerText = 'Ver Resultados';
+                nextButton.classList.remove('hidden');
+            }
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.questions.length) {
+                showQuestion();
+            } else {
+                showResults();
+            }
+        }
+        
+        function showResults() {
+            showScreen(endScreen);
+            scoreText.innerText = `${score} / ${quizData.questions.length}`;
+            nextButton.innerText = 'Próxima Pergunta';
+            populateAnimalSelection();
+        }
+
+        function restartQuiz() {
+            animalStoryContainer.classList.add('hidden');
+            showScreen(startScreen);
+        }
+
+        function populateAnimalSelection() {
+            animalSelectionContainer.innerHTML = '';
+            for (const animalKey in animalData) {
+                const animal = animalData[animalKey];
+                const button = document.createElement('button');
+                button.innerHTML = `<div class="text-4xl">${animal.emoji}</div><div class="text-xs font-semibold mt-1">${animal.name}</div>`;
+                button.classList.add('animal-select-btn', 'bg-white/80', 'p-2', 'rounded-xl', 'shadow', 'flex', 'flex-col', 'items-center', 'justify-center', 'border', 'border-white/50');
+                button.onclick = () => showAnimalStory(animalKey);
+                animalSelectionContainer.appendChild(button);
+            }
+        }
+
+        function showAnimalStory(animalKey) {
+            const animal = animalData[animalKey];
+            animalImage.src = animal.image;
+            animalName.innerText = animal.name;
+            animalStory.innerText = animal.story;
+            
+            animalFacts.innerHTML = '';
+            animal.facts.forEach(fact => {
+                const li = document.createElement('li');
+                li.innerText = fact;
+                animalFacts.appendChild(li);
+            });
+
+            animalStoryContainer.classList.remove('hidden');
+            animalStoryContainer.classList.add('animate-fadeIn');
+            animalStoryContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        
+        // Initial setup
+        showScreen(startScreen);
+
+    </script>
+</body>
+</html>
